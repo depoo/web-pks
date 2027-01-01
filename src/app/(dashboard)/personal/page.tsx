@@ -65,6 +65,18 @@ export default async function PersonalPage() {
           >
             Descansos Médicos
           </Link>
+          <Link
+            href="/personal/historial"
+            className="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-700"
+          >
+            Historial Laboral
+          </Link>
+          <Link
+            href="/personal/carnets"
+            className="rounded-lg bg-sky-700 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-sky-600"
+          >
+            Carnets SUCAMEC
+          </Link>
         </div>
       </div>
 

@@ -6,28 +6,28 @@ interface FlashAlertProps {
   message: string | null;
   type: 'success' | 'error';
   autoHideMs?: number;
-  onDismiss?: () => void;
 }
 
 export function FlashAlert({
   message,
   type,
-  autoHideMs = 3500,
-  onDismiss,
+  autoHideMs = 2500,
 }: FlashAlertProps) {
   const [visible, setVisible] = useState(Boolean(message));
 
   useEffect(() => {
-    setVisible(Boolean(message));
-    if (!message || type === 'error') return;
+    if (!message) {
+      setVisible(false);
+      return;
+    }
 
+    setVisible(true);
     const timer = setTimeout(() => {
       setVisible(false);
-      onDismiss?.();
     }, autoHideMs);
 
     return () => clearTimeout(timer);
-  }, [message, type, autoHideMs, onDismiss]);
+  }, [message, autoHideMs]);
 
   if (!message || !visible) return null;
 
@@ -39,15 +39,12 @@ export function FlashAlert({
   return (
     <div
       role={type === 'success' ? 'status' : 'alert'}
-      className={`mb-4 flex items-center justify-between gap-3 rounded-lg border px-4 py-2.5 text-sm ${styles}`}
+      className={`mb-4 flex items-center justify-between gap-3 rounded-lg border px-4 py-2.5 text-sm font-medium ${styles}`}
     >
       <span>{message}</span>
       <button
         type="button"
-        onClick={() => {
-          setVisible(false);
-          onDismiss?.();
-        }}
+        onClick={() => setVisible(false)}
         aria-label="Cerrar notificación"
         className="cursor-pointer rounded px-1.5 py-0.5 text-xs font-bold opacity-70 transition hover:bg-black/5 hover:opacity-100"
       >

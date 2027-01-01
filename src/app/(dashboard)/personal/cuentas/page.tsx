@@ -8,8 +8,7 @@ import {
   trabajadores,
 } from '@/db/schema';
 import { CuentaForm } from '@/modules/personal/cuenta-form';
-import { CopiarButton } from '@/modules/personal/copiar-button';
-import { toggleEstadoCuentaAction } from '@/modules/personal/cuentas-actions';
+import { CuentasTabla } from '@/modules/personal/cuentas-tabla';
 
 export default async function CuentasBancariasPage() {
   const [listaTrabajadores, listaBancos, cuentas] = await Promise.all([
@@ -31,6 +30,8 @@ export default async function CuentasBancariasPage() {
     db
       .select({
         id: cuentasBancariasTrabajador.id,
+        trabajadorId: cuentasBancariasTrabajador.trabajadorId,
+        entidadBancariaId: cuentasBancariasTrabajador.entidadBancariaId,
         numeroCuenta: cuentasBancariasTrabajador.numeroCuenta,
         cci: cuentasBancariasTrabajador.cci,
         esPrincipal: cuentasBancariasTrabajador.esPrincipal,
@@ -50,6 +51,12 @@ export default async function CuentasBancariasPage() {
       )
       .orderBy(asc(personas.apellidos)),
   ]);
+
+  const bancosOptions = listaBancos.map((b) => ({
+    id: b.id,
+    codigo: b.codigo,
+    label: `${b.codigo} — ${b.nombre}`,
+  }));
 
   return (
     <section className="mx-auto max-w-7xl space-y-6 px-4 py-6">
@@ -74,93 +81,10 @@ export default async function CuentasBancariasPage() {
           id: t.id,
           label: `${t.apellidos}, ${t.nombres} (${t.dni})`,
         }))}
-        bancos={listaBancos.map((b) => ({
-          id: b.id,
-          label: `${b.codigo} — ${b.nombre}`,
-        }))}
+        bancos={bancosOptions}
       />
 
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-slate-200 bg-slate-50 text-xs text-slate-600 uppercase">
-              <tr>
-                <th className="px-4 py-3">Trabajador</th>
-                <th className="px-4 py-3">Entidad Bancaria</th>
-                <th className="px-4 py-3">Número de Cuenta / CCI</th>
-                <th className="px-4 py-3 text-center">Estado</th>
-                <th className="px-4 py-3 text-right">Acción</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {cuentas.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-slate-400">
-                    No hay cuentas bancarias registradas todavía.
-                  </td>
-                </tr>
-              ) : (
-                cuentas.map((c) => {
-                  const toggle = toggleEstadoCuentaAction.bind(null, c.id, c.activo);
-                  return (
-                    <tr key={c.id} className="hover:bg-slate-50">
-                      <td className="px-4 py-3">
-                        <span className="font-medium text-slate-900">
-                          {c.apellidos}, {c.nombres}
-                        </span>
-                        <span className="block font-mono text-xs text-slate-500">DNI: {c.dni}</span>
-                      </td>
-                      <td className="px-4 py-3 font-semibold text-slate-700">
-                        {c.bancoCodigo}
-                        <span className="block text-xs font-normal text-slate-500">
-                          {c.bancoNombre}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 font-mono text-xs text-slate-800">
-                        <div className="flex items-center">
-                          <span>{c.numeroCuenta}</span>
-                          <CopiarButton valor={c.numeroCuenta} />
-                        </div>
-                        {c.cci && (
-                          <div className="mt-1 flex items-center text-slate-500">
-                            <span>CCI: {c.cci}</span>
-                            <CopiarButton valor={c.cci} />
-                          </div>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-center">
-                        <span
-                          className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                            !c.activo
-                              ? 'bg-red-100 text-red-700'
-                              : c.esPrincipal
-                                ? 'bg-emerald-100 text-emerald-800'
-                                : 'bg-slate-100 text-slate-700'
-                          }`}
-                        >
-                          {!c.activo ? 'INACTIVA' : c.esPrincipal ? 'PRINCIPAL' : 'SECUNDARIA'}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <form action={toggle}>
-                          <button
-                            type="submit"
-                            className={`text-xs font-semibold hover:underline ${
-                              c.activo ? 'text-red-600' : 'text-emerald-700'
-                            }`}
-                          >
-                            {c.activo ? 'Desactivar' : 'Activar'}
-                          </button>
-                        </form>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <CuentasTabla cuentas={cuentas} bancos={bancosOptions} />
     </section>
   );
 }

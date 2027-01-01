@@ -68,7 +68,7 @@ async function main() {
       { codigo: 'SCOTIA', nombre: 'Scotiabank Perú' },
       { codigo: 'BN', nombre: 'Banco de la Nación' },
       { codigo: 'YAPE', nombre: 'Yape' },
-      { codigo: 'PLIN', nombre: 'Plin' },
+      //{ codigo: 'PLIN', nombre: 'Plin' },
     ])
     .onConflictDoNothing({ target: entidadesBancarias.codigo });
 

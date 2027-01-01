@@ -71,3 +71,33 @@ export const descansosMedicos = pgTable('descansos_medicos', {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 });
+
+export const historialLaboralTrabajador = pgTable('historial_laboral_trabajador', {
+  id: serial('id').primaryKey(),
+  trabajadorId: integer('trabajador_id')
+    .notNull()
+    .references(() => trabajadores.id, { onDelete: 'restrict' }),
+  tipoEvento: varchar('tipo_evento', { length: 20 }).notNull(), // 'INGRESO' | 'CESE' | 'REINGRESO'
+  fechaEvento: date('fecha_evento').notNull(),
+  motivo: varchar('motivo', { length: 150 }),
+  observacion: text('observacion'),
+  createdById: integer('created_by_id').references(() => usuarios.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const carnetsSucamec = pgTable('carnets_sucamec', {
+  id: serial('id').primaryKey(),
+  trabajadorId: integer('trabajador_id')
+    .notNull()
+    .references(() => trabajadores.id, { onDelete: 'restrict' }),
+  numeroCarnet: varchar('numero_carnet', { length: 30 }).notNull(),
+  numeroExpediente: varchar('numero_expediente', { length: 40 }),
+  modalidad: varchar('modalidad', { length: 40 }).notNull().default('VIGILANCIA_PRIVADA'),
+  fechaEmision: date('fecha_emision').notNull(),
+  fechaVencimiento: date('fecha_vencimiento').notNull(),
+  activo: boolean('activo').notNull().default(true),
+  createdById: integer('created_by_id').references(() => usuarios.id, { onDelete: 'set null' }),
+  updatedById: integer('updated_by_id').references(() => usuarios.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+});
