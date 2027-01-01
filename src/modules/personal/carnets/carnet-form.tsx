@@ -4,6 +4,7 @@ import { useActionState, useState } from 'react';
 import { registrarCarnetAction, type CarnetActionState } from './carnets-actions';
 import { FlashAlert } from '@/components/ui/flash-alert';
 import { CallyDatepicker } from '@/components/ui/cally-datepicker';
+import { formatearFechaPeru, sumarAniosISO } from '@/lib/date-utils';
 
 interface OptionItem {
   id: number;
@@ -12,42 +13,22 @@ interface OptionItem {
 
 const initialState: CarnetActionState = { error: null, success: null };
 
-function sumarTresAnios(fechaStr: string): string {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaStr)) return '';
-  const [anio, mes, dia] = fechaStr.split('-').map(Number);
-  return `${anio + 3}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
-}
-
 export function CarnetForm({ trabajadores }: { trabajadores: OptionItem[] }) {
   const [state, formAction, isPending] = useActionState(registrarCarnetAction, initialState);
   const [fechaEmision, setFechaEmision] = useState('');
 
-  const fechaVencimientoAuto = sumarTresAnios(fechaEmision);
-
-  function abrirCalendario(e: React.MouseEvent<HTMLInputElement>) {
-    try {
-      e.currentTarget.showPicker?.();
-    } catch {
-      // Navegadores sin soporte
-    }
-  }
+  const fechaVencimientoAuto = sumarAniosISO(fechaEmision, 3);
 
   return (
     <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-semibold text-slate-800">
-          Registrar Carné SUCAMEC
-        </h2>
+        <h2 className="text-base font-semibold text-slate-800">Registrar Carné SUCAMEC</h2>
         <span className="rounded-full bg-slate-100 px-3 py-0.5 text-xs font-medium text-slate-600">
           Modalidad: Vigilancia Privada (Vigencia: 3 años)
         </span>
       </div>
 
-      <FlashAlert
-        key={`err-${state.error}`}
-        type="error"
-        message={state.error}
-      />
+      <FlashAlert key={`err-${state.error}`} type="error" message={state.error} />
       <FlashAlert
         key={`ok-${state.success}`}
         type="success"
@@ -56,18 +37,11 @@ export function CarnetForm({ trabajadores }: { trabajadores: OptionItem[] }) {
       />
 
       <form action={formAction} className="space-y-4">
-        <input
-          type="hidden"
-          name="fechaVencimiento"
-          value={fechaVencimientoAuto}
-        />
+        <input type="hidden" name="fechaVencimiento" value={fechaVencimientoAuto} />
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
           <div className="md:col-span-2">
-            <label
-              htmlFor="trabajadorId"
-              className="mb-1 block text-xs font-medium text-slate-600"
-            >
+            <label htmlFor="trabajadorId" className="mb-1 block text-xs font-medium text-slate-600">
               Trabajador
             </label>
             <select
@@ -89,10 +63,7 @@ export function CarnetForm({ trabajadores }: { trabajadores: OptionItem[] }) {
           </div>
 
           <div>
-            <label
-              htmlFor="numeroCarnet"
-              className="mb-1 block text-xs font-medium text-slate-600"
-            >
+            <label htmlFor="numeroCarnet" className="mb-1 block text-xs font-medium text-slate-600">
               N.º de Carné
             </label>
             <input
@@ -136,9 +107,9 @@ export function CarnetForm({ trabajadores }: { trabajadores: OptionItem[] }) {
           <div className="flex-1 pb-2 text-xs text-slate-600">
             {fechaVencimientoAuto ? (
               <span>
-                Vencimiento calculado automáticamente:{" "}
+                Vencimiento calculado automáticamente:{' '}
                 <strong className="font-mono text-slate-900">
-                  {fechaVencimientoAuto}
+                  {formatearFechaPeru(fechaVencimientoAuto)}
                 </strong>
               </span>
             ) : (
@@ -151,9 +122,9 @@ export function CarnetForm({ trabajadores }: { trabajadores: OptionItem[] }) {
           <button
             type="submit"
             disabled={isPending || !fechaEmision}
-            className="btn bg-slate-900 text-white hover:bg-slate-800"
+            className="w-full rounded-lg bg-slate-900 px-6 py-2 text-sm font-semibold whitespace-nowrap text-white transition hover:bg-slate-800 disabled:opacity-50 md:w-auto"
           >
-            {isPending ? "Guardando..." : "+ Registrar Carné"}
+            {isPending ? 'Guardando...' : '+ Registrar Carné'}
           </button>
         </div>
       </form>

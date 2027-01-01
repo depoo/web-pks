@@ -3,7 +3,7 @@ import { asc, desc, eq } from 'drizzle-orm';
 import { db } from '@/db';
 import { historialLaboralTrabajador, personas, trabajadores } from '@/db/schema';
 import { getHoyPeru } from '@/lib/date-utils';
-import { HistorialForm } from '@/modules/personal/historial-form';
+import { HistorialForm } from '@/modules/personal/historial/historial-form';
 
 export default async function HistorialLaboralPage() {
   const hoyPeru = getHoyPeru();

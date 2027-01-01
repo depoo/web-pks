@@ -1,10 +1,10 @@
 import { asc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { clientesUnidades, personas, trabajadores } from "@/db/schema";
-import { PersonalForm } from "@/modules/personal/personal-form";
-import { cambiarEstadoTrabajadorAction } from "@/modules/personal/actions";
+import { PersonalForm } from "@/modules/personal/trabajadores/personal-form";
+import { cambiarEstadoTrabajadorAction } from "@/modules/personal/trabajadores/actions";
 import Link from "next/link";
-import { EditarTrabajadorModal } from "@/modules/personal/editar-trabajador-modal";
+import { EditarTrabajadorModal } from "@/modules/personal/trabajadores/editar-trabajador-modal";
 
 export default async function PersonalPage() {
   const [unidadesActivas, padron] = await Promise.all([

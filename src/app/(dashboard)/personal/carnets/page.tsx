@@ -3,8 +3,8 @@ import { asc, desc, eq } from 'drizzle-orm';
 import { db } from '@/db';
 import { carnetsSucamec, personas, trabajadores } from '@/db/schema';
 import { getHoyPeru } from '@/lib/date-utils';
-import { CarnetForm } from '@/modules/personal/carnet-form';
-import { CarnetsTabla } from '@/modules/personal/carnets-tabla';
+import { CarnetForm } from '@/modules/personal/carnets/carnet-form';
+import { CarnetsTabla } from '@/modules/personal/carnets/carnets-tabla';
 
 export default async function CarnetsSucamecPage() {
   const hoyPeru = getHoyPeru();

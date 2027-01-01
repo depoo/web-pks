@@ -7,8 +7,8 @@ import {
   personas,
   trabajadores,
 } from '@/db/schema';
-import { CuentaForm } from '@/modules/personal/cuenta-form';
-import { CuentasTabla } from '@/modules/personal/cuentas-tabla';
+import { CuentaForm } from '@/modules/personal/cuentas/cuenta-form';
+import { CuentasTabla } from '@/modules/personal/cuentas/cuentas-tabla';
 
 export default async function CuentasBancariasPage() {
   const [listaTrabajadores, listaBancos, cuentas] = await Promise.all([

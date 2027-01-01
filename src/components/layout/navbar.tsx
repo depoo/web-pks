@@ -11,7 +11,13 @@ const NAV_ITEMS = [
   { label: 'Almacén', href: '/almacen' },
 ];
 
-export function Navbar({ user }: { user: SessionPayload }) {
+export function Navbar({
+  user,
+  alertasCarnets = 0,
+}: {
+  user: SessionPayload;
+  alertasCarnets?: number;
+}) {
   const pathname = usePathname();
 
   return (
@@ -33,33 +39,42 @@ export function Navbar({ user }: { user: SessionPayload }) {
           <ul className="flex items-center gap-1 text-sm">
             {NAV_ITEMS.map((item) => {
               const activo = pathname.startsWith(item.href);
+              const mostrarBadge = item.href === '/personal' && alertasCarnets > 0;
+
               return (
                 <li key={item.href}>
                   <Link
                     href={item.href}
-                    className={`rounded-lg px-3 py-1.5 font-medium transition ${
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 font-medium transition ${
                       activo
                         ? 'bg-slate-800 text-amber-400'
                         : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                     }`}
                   >
-                    {item.label}
+                    <span>{item.label}</span>
+                    {mostrarBadge && (
+                      <span
+                        title={`${alertasCarnets} carné(s) SUCAMEC vencido(s) o por vencer (≤15 días)`}
+                        className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-500 px-1.5 text-[10px] font-bold text-slate-950"
+                      >
+                        {alertasCarnets}
+                      </span>
+                    )}
                   </Link>
                 </li>
               );
             })}
           </ul>
 
-          <div className="flex items-center gap-3 border-l border-slate-800 pl-4">
-            <div className="text-right text-xs">
-              <span className="block font-semibold text-white">{user.username}</span>
-              <span className="text-amber-400">{user.rol}</span>
+          <div className="flex items-center gap-3 border-l border-slate-700 pl-4">
+            <div className="text-right text-xs leading-tight">
+              <p className="font-semibold text-white">{user.username}</p>
+              <p className="text-amber-400">{user.rol}</p>
             </div>
-
             <form action={logoutAction}>
               <button
                 type="submit"
-                className="rounded-lg border border-slate-700 px-2.5 py-1 text-xs font-medium text-slate-300 transition hover:border-red-800 hover:bg-red-950 hover:text-red-200"
+                className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-800 hover:text-white"
               >
                 Salir
               </button>

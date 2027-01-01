@@ -2,8 +2,13 @@ import Link from 'next/link';
 import { asc, desc, eq } from 'drizzle-orm';
 import { db } from '@/db';
 import { descansosMedicos, personas, trabajadores } from '@/db/schema';
-import { DescansoForm } from '@/modules/personal/descanso-form';
-import { anularDescansoMedicoAction } from '@/modules/personal/descansos-actions';
+import { DescansoForm } from '@/modules/personal/descansos/descanso-form';
+import { anularDescansoMedicoAction } from '@/modules/personal/descansos/descansos-actions';
+import {
+  ExportarDescansosExcel,
+  type DescansoExportRow,
+} from '@/modules/personal/descansos/exportar-descansos-excel';
+import { formatearFechaPeru } from '@/lib/date-utils';
 
 export default async function DescansosMedicosPage() {
   const [listaTrabajadores, registros] = await Promise.all([
@@ -37,22 +42,39 @@ export default async function DescansosMedicosPage() {
       .orderBy(desc(descansosMedicos.fechaInicio)),
   ]);
 
+  const rowsParaExcel: DescansoExportRow[] = registros.map((r) => ({
+    dni: r.dni,
+    apellidos: r.apellidos,
+    nombres: r.nombres,
+    codigoCitt: r.codigoCitt ?? null,
+    fechaInicio: r.fechaInicio,
+    fechaFin: r.fechaFin,
+    dias: r.dias,
+    motivo: r.diagnostico || r.observacion || null,
+  }));
+
   return (
     <section className="mx-auto max-w-7xl space-y-6 px-4 py-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Descansos Médicos (CITT)</h1>
+          <h1 className="text-2xl font-bold text-slate-900">
+            Descansos Médicos (CITT)
+          </h1>
           <p className="text-sm text-slate-500">
-            Registro y control de certificados de incapacidad temporal para el trabajo
+            Registro y control de certificados de incapacidad temporal para el
+            trabajo
           </p>
         </div>
 
-        <Link
-          href="/personal"
-          className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
-        >
-          ← Volver a Personal
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <ExportarDescansosExcel rows={rowsParaExcel} />
+          <Link
+            href="/personal"
+            className="rounded-lg border border-slate-300 bg-white px-4 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+          >
+            ← Volver a Personal
+          </Link>
+        </div>
       </div>
 
       <DescansoForm
@@ -80,29 +102,38 @@ export default async function DescansosMedicosPage() {
             <tbody className="divide-y divide-slate-100">
               {registros.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-8 text-center text-slate-400">
+                  <td
+                    colSpan={8}
+                    className="px-4 py-8 text-center text-slate-400"
+                  >
                     No hay descansos médicos registrados todavía.
                   </td>
                 </tr>
               ) : (
                 registros.map((r) => {
-                  const toggle = anularDescansoMedicoAction.bind(null, r.id, r.activo);
+                  const toggle = anularDescansoMedicoAction.bind(
+                    null,
+                    r.id,
+                    r.activo,
+                  );
                   return (
                     <tr key={r.id} className="hover:bg-slate-50">
                       <td className="px-4 py-3">
                         <span className="font-medium text-slate-900">
                           {r.apellidos}, {r.nombres}
                         </span>
-                        <span className="block font-mono text-xs text-slate-500">DNI: {r.dni}</span>
+                        <span className="block font-mono text-xs text-slate-500">
+                          DNI: {r.dni}
+                        </span>
                       </td>
                       <td className="px-4 py-3 font-mono text-xs font-semibold text-purple-800">
                         {r.codigoCitt}
                       </td>
                       <td className="px-4 py-3 text-center font-mono text-xs text-slate-700">
-                        {r.fechaInicio}
+                        {formatearFechaPeru(r.fechaInicio)}
                       </td>
                       <td className="px-4 py-3 text-center font-mono text-xs text-slate-700">
-                        {r.fechaFin}
+                        {formatearFechaPeru(r.fechaFin)}
                       </td>
                       <td className="px-4 py-3 text-center font-mono font-bold text-slate-900">
                         {r.dias}
@@ -110,7 +141,9 @@ export default async function DescansosMedicosPage() {
                       <td className="px-4 py-3 text-slate-600">
                         {r.diagnostico || '—'}
                         {r.observacion && (
-                          <span className="block text-xs text-slate-400">{r.observacion}</span>
+                          <span className="block text-xs text-slate-400">
+                            {r.observacion}
+                          </span>
                         )}
                       </td>
                       <td className="px-4 py-3 text-center">

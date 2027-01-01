@@ -1,9 +1,11 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { CopiarButton } from './copiar-button';
+import * as XLSX from 'xlsx';
+import { CopiarButton } from '@/components/ui/copiar-button';
 import { EditarCarnetModal } from './editar-carnet-modal';
 import { toggleEstadoCarnetAction } from './carnets-actions';
+import { calcularDiasRestantes, formatearFechaPeru } from '@/lib/date-utils';
 
 interface CarnetRow {
   id: number;
@@ -19,12 +21,6 @@ interface CarnetRow {
 }
 
 const ITEMS_POR_PAGINA = 10;
-
-function calcularDiasRestantes(fechaVencimiento: string, hoyPeru: string): number {
-  const dHoy = new Date(`${hoyPeru}T00:00:00`);
-  const dVen = new Date(`${fechaVencimiento}T00:00:00`);
-  return Math.round((dVen.getTime() - dHoy.getTime()) / (1000 * 60 * 60 * 24));
-}
 
 export function CarnetsTabla({
   carnets,
@@ -86,6 +82,42 @@ export function CarnetsTabla({
     paginaSegura * ITEMS_POR_PAGINA
   );
 
+  function exportarExcel() {
+    const datos = filtrados.map((c) => ({
+      DNI: c.dni,
+      Apellidos: c.apellidos,
+      Nombres: c.nombres,
+      'N.º de Carné': c.numeroCarnet,
+      'N.º de Expediente': c.numeroExpediente ?? '',
+      Modalidad: 'VIGILANCIA PRIVADA',
+      Emisión: formatearFechaPeru(c.fechaEmision),
+      Vencimiento: formatearFechaPeru(c.fechaVencimiento),
+      'Días Restantes': c.activo ? c.diasRestantes : '',
+      Estado: !c.activo ? 'HISTORIAL' : c.semaforo,
+    }));
+
+    const worksheet = XLSX.utils.json_to_sheet(datos);
+    worksheet['!cols'] = [
+      { wch: 12 }, // DNI
+      { wch: 24 }, // Apellidos
+      { wch: 22 }, // Nombres
+      { wch: 16 }, // N.º de Carné
+      { wch: 18 }, // N.º de Expediente
+      { wch: 22 }, // Modalidad
+      { wch: 14 }, // Emisión
+      { wch: 14 }, // Vencimiento
+      { wch: 15 }, // Días Restantes
+      { wch: 14 }, // Estado
+    ];
+
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Carnets SUCAMEC');
+    XLSX.writeFile(
+      workbook,
+      `carnets_sucamec_pks_${new Date().toISOString().slice(0, 10)}.xlsx`
+    );
+  }
+
   return (
     <div className="space-y-4">
       {/* KPIs */}
@@ -112,42 +144,68 @@ export function CarnetsTabla({
         </div>
       </div>
 
-      {/* Filtros reactivos */}
-      <div className="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-        <div>
-          <label className="mb-1 block text-xs font-semibold text-slate-600">
-            Buscar trabajador / DNI / N.º carné
-          </label>
-          <input
-            type="text"
-            value={busqueda}
-            onChange={(e) => {
-              setBusqueda(e.target.value);
-              setPaginaActual(1);
-            }}
-            placeholder="Ej. Mendoza, 7996810..."
-            className="w-64 rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-amber-500"
-          />
+      {/* Filtros reactivos + Botón Exportar a Excel */}
+      <div className="flex flex-wrap items-end justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+        <div className="flex flex-wrap items-end gap-3">
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-600">
+              Buscar trabajador / DNI / N.º carné
+            </label>
+            <input
+              type="text"
+              value={busqueda}
+              onChange={(e) => {
+                setBusqueda(e.target.value);
+                setPaginaActual(1);
+              }}
+              placeholder="Ej. Mendoza, 7996810..."
+              className="w-64 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm outline-none focus:border-amber-500"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-600">Mostrar</label>
+            <select
+              value={filtroEstado}
+              onChange={(e) => {
+                setFiltroEstado(
+                  e.target.value as 'ACTIVOS' | 'POR_VENCER' | 'VENCIDOS' | 'TODOS'
+                );
+                setPaginaActual(1);
+              }}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm outline-none focus:border-amber-500"
+            >
+              <option value="ACTIVOS">Solo activos</option>
+              <option value="POR_VENCER">Por vencer (≤15 días)</option>
+              <option value="VENCIDOS">Solo vencidos</option>
+              <option value="TODOS">Todos (incluye historial)</option>
+            </select>
+          </div>
         </div>
 
-        <div>
-          <label className="mb-1 block text-xs font-semibold text-slate-600">Mostrar</label>
-          <select
-            value={filtroEstado}
-            onChange={(e) => {
-              setFiltroEstado(
-                e.target.value as 'ACTIVOS' | 'POR_VENCER' | 'VENCIDOS' | 'TODOS'
-              );
-              setPaginaActual(1);
-            }}
-            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm outline-none focus:border-amber-500"
+        <button
+          type="button"
+          onClick={exportarExcel}
+          disabled={filtrados.length === 0}
+          className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="h-4 w-4"
           >
-            <option value="ACTIVOS">Solo activos</option>
-            <option value="POR_VENCER">Por vencer (≤15 días)</option>
-            <option value="VENCIDOS">Solo vencidos</option>
-            <option value="TODOS">Todos (incluye historial)</option>
-          </select>
-        </div>
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+            <line x1="8" y1="13" x2="16" y2="13" />
+            <line x1="8" y1="17" x2="16" y2="17" />
+          </svg>
+          Exportar a Excel ({filtrados.length})
+        </button>
       </div>
 
       {/* Tabla striped */}
@@ -203,14 +261,16 @@ export function CarnetsTabla({
                         )}
                       </td>
                       <td className="px-4 py-3 text-center font-mono text-xs text-slate-700">
-                        {c.fechaEmision}
+                        {formatearFechaPeru(c.fechaEmision)}
                       </td>
                       <td className="px-4 py-3 text-center font-mono text-xs font-semibold text-slate-900">
-                        {c.fechaVencimiento}
+                        {formatearFechaPeru(c.fechaVencimiento)}
                       </td>
                       <td className="px-4 py-3 text-center">
                         <div className="flex flex-col items-center gap-0.5">
-                          <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${badgeClass}`}>
+                          <span
+                            className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold ${badgeClass}`}
+                          >
                             {!c.activo
                               ? 'HISTORIAL'
                               : c.semaforo === 'VENCIDO'
@@ -234,7 +294,7 @@ export function CarnetsTabla({
                           <form action={toggle}>
                             <button
                               type="submit"
-                              className={`text-xs font-semibold hover:underline ${
+                              className={`cursor-pointer text-xs font-semibold hover:underline ${
                                 c.activo ? 'text-red-600' : 'text-emerald-700'
                               }`}
                             >
@@ -263,7 +323,7 @@ export function CarnetsTabla({
               type="button"
               disabled={paginaSegura <= 1}
               onClick={() => setPaginaActual((p) => Math.max(1, p - 1))}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              className="cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Anterior
             </button>
@@ -274,7 +334,7 @@ export function CarnetsTabla({
               type="button"
               disabled={paginaSegura >= totalPaginas}
               onClick={() => setPaginaActual((p) => Math.min(totalPaginas, p + 1))}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              className="cursor-pointer rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Siguiente
             </button>

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import * as XLSX from 'xlsx';
-import { CopiarButton } from './copiar-button';
+import { CopiarButton } from '@/components/ui/copiar-button';
 import { EditarCuentaModal } from './editar-cuenta-modal';
 import { marcarPrincipalAction, toggleEstadoCuentaAction } from './cuentas-actions';
 import { formatearNumeroCuenta } from '@/lib/bank-utils';
