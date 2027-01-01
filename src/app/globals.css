@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@source "../../node_modules/flowbite-react/dist/esm/**/*.js";
+@plugin "daisyui";
 
 @layer base {
   button:not(:disabled),

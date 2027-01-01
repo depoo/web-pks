@@ -12,7 +12,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es">
+    <html lang="es" data-theme="light">
       <body className="min-h-screen bg-slate-100 text-slate-900 antialiased">
         {children}
       </body>
